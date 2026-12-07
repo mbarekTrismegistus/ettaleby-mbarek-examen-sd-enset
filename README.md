@@ -100,7 +100,9 @@ stateDiagram-v2
 
 ## État actuel
 
-Les six modules Maven compilent avec les versions indiquées. La configuration centralisée, Eureka et les routes de la passerelle sont en place. Le modèle de commande des bénéficiaires applique les champs obligatoires et simule la validation du RIB ; ses tests unitaires passent. La projection, les API et les autres services métier restent à réaliser.
+Les six modules Maven compilent avec les versions indiquées. La configuration centralisée, Eureka et les routes de la passerelle sont en place. Le service des bénéficiaires possède son modèle de commande, sa projection PostgreSQL et ses API REST. Sept tests passent : règles de création, persistance du modèle de lecture avec H2 et contrats HTTP. Le test d'intégration avec Axon Server et PostgreSQL reste à faire. Les autres services métier restent à réaliser.
+
+L'API des bénéficiaires propose `POST /api/beneficiaries`, `GET /api/beneficiaries` et `GET /api/beneficiaries/{id}`. La création renvoie `202 Accepted` et l'identifiant généré ; la projection de lecture peut apparaître avec un léger délai. Cette séparation suit le fonctionnement des [gestionnaires d'événements Axon](https://docs.axoniq.io/axon-framework-reference/5.4/events/event-handlers/) et des [dépôts Spring Data JPA](https://docs.spring.io/spring-data/jpa/reference/repositories/core-concepts.html).
 
 La méthode privée de simulation accepte les RIB marocains composés de 24 chiffres, conformément à la [description de Bank Al-Maghrib](https://www.bkam.ma/fr/content/download/360384/3029676/R%C3%A8glement%20des%20achats.pdf#page=194). Elle ne prétend pas vérifier l'existence du compte ni remplacer un véritable service bancaire.
 

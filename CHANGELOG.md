@@ -4,6 +4,7 @@ Chaque commit de réalisation ajoute ici une entrée décrivant les modification
 
 ## En cours
 
+- Projection de lecture PostgreSQL des bénéficiaires, dépôt JPA et API REST de création et consultation. Sept tests passent avec `mvn -pl beneficiary-service -am test`, dont un test JPA sur H2 et trois tests des contrats HTTP.
 - Modèle de commande des bénéficiaires : événement de création, contrôle des champs obligatoires et méthode privée simulant la validation du RIB. Trois tests unitaires passent avec `mvn -pl beneficiary-service -am test`.
 - Documentation du projet traduite en français ; diagrammes d'architecture, de classes et de transitions au format Mermaid, également intégrés au README pour l'affichage sur GitHub.
 

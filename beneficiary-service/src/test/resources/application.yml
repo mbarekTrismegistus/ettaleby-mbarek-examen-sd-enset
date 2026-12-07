@@ -1,0 +1,9 @@
+spring:
+  application:
+    name: beneficiary-service
+  cloud:
+    config:
+      enabled: false
+axon:
+  axonserver:
+    enabled: false
