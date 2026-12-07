@@ -1,5 +1,8 @@
 package ma.enset.bank.transferservice.api;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import jakarta.validation.Valid;
 import ma.enset.bank.transferservice.domain.ChangeTransferStatusCommand;
 import ma.enset.bank.transferservice.domain.CreateTransferCommand;
@@ -32,6 +35,10 @@ public class TransferController {
     }
 
     @PostMapping
+    @ApiResponses({
+            @ApiResponse(responseCode = "202", description = "Transfer creation accepted"),
+            @ApiResponse(responseCode = "400", description = "Invalid transfer data")
+    })
     public ResponseEntity<Map<String, String>> create(@Valid @RequestBody NewTransferRequest request) {
         String id = UUID.randomUUID().toString();
         commandGateway.sendAndWait(new CreateTransferCommand(
@@ -46,6 +53,10 @@ public class TransferController {
     }
 
     @GetMapping("/{id}")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Transfer found"),
+            @ApiResponse(responseCode = "404", description = "Transfer not found")
+    })
     public ResponseEntity<TransferView> get(@PathVariable String id) {
         return repository.findById(id)
                 .map(ResponseEntity::ok)
@@ -53,6 +64,13 @@ public class TransferController {
     }
 
     @PatchMapping("/{id}/status")
+    @Operation(summary = "Change the status of a pending transfer")
+    @ApiResponses({
+            @ApiResponse(responseCode = "202", description = "Status change accepted"),
+            @ApiResponse(responseCode = "400", description = "Invalid target status"),
+            @ApiResponse(responseCode = "404", description = "Transfer not found"),
+            @ApiResponse(responseCode = "409", description = "Transfer is no longer pending")
+    })
     public ResponseEntity<Void> changeStatus(@PathVariable String id,
                                              @Valid @RequestBody ChangeTransferStatusRequest request) {
         commandGateway.sendAndWait(new ChangeTransferStatusCommand(id, request.status()));

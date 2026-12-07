@@ -7,6 +7,7 @@ import ma.enset.bank.transferservice.domain.TransferType;
 import ma.enset.bank.transferservice.query.TransferRepository;
 import ma.enset.bank.transferservice.query.TransferView;
 import org.axonframework.messaging.commandhandling.gateway.CommandGateway;
+import org.axonframework.modelling.repository.EntityNotFoundException;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -96,5 +97,32 @@ class TransferControllerTest {
                 .andExpect(status().isBadRequest());
 
         verifyNoInteractions(commandGateway);
+    }
+
+    @Test
+    void reportsConflictForFinalState() throws Exception {
+        when(commandGateway.sendAndWait(any(ChangeTransferStatusCommand.class)))
+                .thenThrow(new IllegalStateException("Only pending transfers can change status"));
+
+        mvc.perform(patch("/api/transfers/t-1/status")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"status":"EXECUTED"}
+                                """))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.error").value("Only pending transfers can change status"));
+    }
+
+    @Test
+    void reportsMissingTransfer() throws Exception {
+        when(commandGateway.sendAndWait(any(ChangeTransferStatusCommand.class)))
+                .thenThrow(new EntityNotFoundException("missing"));
+
+        mvc.perform(patch("/api/transfers/missing/status")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"status":"EXECUTED"}
+                                """))
+                .andExpect(status().isNotFound());
     }
 }
