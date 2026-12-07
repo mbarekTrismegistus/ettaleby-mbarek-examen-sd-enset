@@ -13,6 +13,10 @@ Application bancaire de gestion des bénéficiaires et des virements, accessible
 
 L'interface utilise les composants shadcn/ui pour la navigation, les formulaires, les tableaux, les fiches détaillées et la conversation. Les graphiques sont alimentés par les virements enregistrés. La présentation sombre s'adapte aux écrans d'ordinateur et de mobile.
 
+## Déploiement
+
+Les services et l'interface disposent d'images Docker. Docker Compose démarre l'application avec Axon Server et les bases PostgreSQL. Un pipeline GitHub Actions compile le projet, exécute les tests, construit les images et vérifie le déploiement de la pile.
+
 ## Architecture
 
 La passerelle API distribue les requêtes aux services. Eureka assure leur découverte et Config Server centralise leur configuration. Les services métier utilisent CQRS et Event Sourcing : Axon Server conserve les événements, tandis que PostgreSQL contient les modèles de lecture.
