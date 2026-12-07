@@ -1,0 +1,51 @@
+services:
+  axon-server:
+    image: docker.axoniq.io/axoniq/axonserver:2026.0.0
+    environment:
+      axoniq_axonserver_hostname: axon-server
+      axoniq_axonserver_autocluster_first: axon-server
+      axoniq_axonserver_autocluster_contexts: _admin,default
+    ports:
+      - "127.0.0.1:8024:8024"
+      - "127.0.0.1:8124:8124"
+    volumes:
+      - axon-data:/axonserver/data
+      - axon-events:/axonserver/events
+
+  beneficiary-db:
+    image: postgres:18
+    environment:
+      POSTGRES_DB: beneficiaries
+      POSTGRES_USER: bank
+      POSTGRES_PASSWORD: bank
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - beneficiary-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U bank -d beneficiaries"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  transfer-db:
+    image: postgres:18
+    environment:
+      POSTGRES_DB: transfers
+      POSTGRES_USER: bank
+      POSTGRES_PASSWORD: bank
+    ports:
+      - "127.0.0.1:5434:5432"
+    volumes:
+      - transfer-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U bank -d transfers"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  axon-data:
+  axon-events:
+  beneficiary-data:
+  transfer-data:
