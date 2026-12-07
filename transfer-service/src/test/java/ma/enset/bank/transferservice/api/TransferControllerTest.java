@@ -1,6 +1,7 @@
 package ma.enset.bank.transferservice.api;
 
 import ma.enset.bank.transferservice.domain.CreateTransferCommand;
+import ma.enset.bank.transferservice.domain.ChangeTransferStatusCommand;
 import ma.enset.bank.transferservice.domain.TransferStatus;
 import ma.enset.bank.transferservice.domain.TransferType;
 import ma.enset.bank.transferservice.query.TransferRepository;
@@ -22,6 +23,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -72,5 +74,27 @@ class TransferControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.beneficiaryId").value("b-1"))
                 .andExpect(jsonPath("$.status").value("PENDING"));
+    }
+
+    @Test
+    void acceptsStatusChange() throws Exception {
+        mvc.perform(patch("/api/transfers/t-1/status")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"status":"EXECUTED"}
+                                """))
+                .andExpect(status().isAccepted());
+
+        verify(commandGateway).sendAndWait(new ChangeTransferStatusCommand("t-1", TransferStatus.EXECUTED));
+    }
+
+    @Test
+    void rejectsMissingStatus() throws Exception {
+        mvc.perform(patch("/api/transfers/t-1/status")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}"))
+                .andExpect(status().isBadRequest());
+
+        verifyNoInteractions(commandGateway);
     }
 }

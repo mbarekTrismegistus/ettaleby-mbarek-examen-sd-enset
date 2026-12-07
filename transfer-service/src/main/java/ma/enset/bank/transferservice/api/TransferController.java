@@ -1,6 +1,7 @@
 package ma.enset.bank.transferservice.api;
 
 import jakarta.validation.Valid;
+import ma.enset.bank.transferservice.domain.ChangeTransferStatusCommand;
 import ma.enset.bank.transferservice.domain.CreateTransferCommand;
 import ma.enset.bank.transferservice.query.TransferRepository;
 import ma.enset.bank.transferservice.query.TransferView;
@@ -8,6 +9,7 @@ import org.axonframework.messaging.commandhandling.gateway.CommandGateway;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -48,5 +50,12 @@ public class TransferController {
         return repository.findById(id)
                 .map(ResponseEntity::ok)
                 .orElseGet(() -> ResponseEntity.notFound().build());
+    }
+
+    @PatchMapping("/{id}/status")
+    public ResponseEntity<Void> changeStatus(@PathVariable String id,
+                                             @Valid @RequestBody ChangeTransferStatusRequest request) {
+        commandGateway.sendAndWait(new ChangeTransferStatusCommand(id, request.status()));
+        return ResponseEntity.accepted().build();
     }
 }
