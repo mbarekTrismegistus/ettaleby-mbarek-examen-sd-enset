@@ -1,0 +1,10 @@
+spring:
+  application:
+    name: chat-bot-service
+  cloud:
+    config:
+      enabled: false
+  ai:
+    mcp:
+      client:
+        enabled: false
