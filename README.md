@@ -1,13 +1,17 @@
 # Gestion des bénéficiaires et des virements
 
-Application web permettant de gérer des bénéficiaires et des virements. Elle repose sur des microservices Spring Boot, Spring Cloud et Axon Framework, avec une interface React utilisable sur ordinateur et sur mobile.
+Application bancaire de gestion des bénéficiaires et des virements, accessible sur ordinateur et sur mobile. Le backend repose sur des microservices Spring Boot, Spring Cloud et Axon Framework. L'interface est développée avec React et shadcn/ui.
 
 ## Fonctionnalités
 
-- Création et consultation des bénéficiaires.
-- Création et suivi des virements.
-- Assistant conversationnel qui consulte les données métier avec MCP.
-- Tableau de bord et interface adaptée aux écrans d'ordinateur et de mobile.
+- Enregistrement, recherche et consultation des bénéficiaires.
+- Création des virements et suivi de leurs changements d'état.
+- Tableau de bord avec indicateurs, graphiques d'activité et répartition par état.
+- Assistant conversationnel qui consulte les données métier via MCP.
+
+## Interface web
+
+L'interface utilise les composants shadcn/ui pour la navigation, les formulaires, les tableaux, les fiches détaillées et la conversation. Les graphiques sont alimentés par les virements enregistrés. La présentation sombre s'adapte aux écrans d'ordinateur et de mobile.
 
 ## Architecture
 
