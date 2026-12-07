@@ -14,12 +14,14 @@ public class TransferReadTools {
         this.repository = repository;
     }
 
-    @McpTool(name = "list_transfers", description = "List registered transfers")
+    @McpTool(name = "list_transfers", description = "List registered transfers",
+            annotations = @McpTool.McpAnnotations(readOnlyHint = true, destructiveHint = false, openWorldHint = false))
     public List<TransferView> listTransfers() {
         return repository.findAll();
     }
 
-    @McpTool(name = "get_transfer", description = "Find a transfer by ID")
+    @McpTool(name = "get_transfer", description = "Find a transfer by ID",
+            annotations = @McpTool.McpAnnotations(readOnlyHint = true, destructiveHint = false, openWorldHint = false))
     public TransferView getTransfer(@McpToolParam(description = "Transfer ID", required = true) String id) {
         return repository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Transfer not found: " + id));

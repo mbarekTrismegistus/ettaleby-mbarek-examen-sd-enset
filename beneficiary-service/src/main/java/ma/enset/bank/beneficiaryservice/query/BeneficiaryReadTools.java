@@ -14,12 +14,14 @@ public class BeneficiaryReadTools {
         this.repository = repository;
     }
 
-    @McpTool(name = "list_beneficiaries", description = "List registered beneficiaries")
+    @McpTool(name = "list_beneficiaries", description = "List registered beneficiaries",
+            annotations = @McpTool.McpAnnotations(readOnlyHint = true, destructiveHint = false, openWorldHint = false))
     public List<BeneficiaryView> listBeneficiaries() {
         return repository.findAll();
     }
 
-    @McpTool(name = "get_beneficiary", description = "Find a beneficiary by ID")
+    @McpTool(name = "get_beneficiary", description = "Find a beneficiary by ID",
+            annotations = @McpTool.McpAnnotations(readOnlyHint = true, destructiveHint = false, openWorldHint = false))
     public BeneficiaryView getBeneficiary(
             @McpToolParam(description = "Beneficiary ID", required = true) String id) {
         return repository.findById(id)

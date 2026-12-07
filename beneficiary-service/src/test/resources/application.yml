@@ -7,3 +7,5 @@ spring:
 axon:
   axonserver:
     enabled: false
+spring.ai.mcp.server:
+  protocol: STREAMABLE
