@@ -1,10 +1,17 @@
-import { statusText } from '../format'
-import type { Transfer, TransferStatus } from '../types'
+import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from 'recharts'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from '@/components/ui/chart'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { statusText } from '@/format'
+import type { Transfer, TransferStatus } from '@/types'
 
 const statusOrder: TransferStatus[] = ['EXECUTED', 'PENDING', 'REJECTED', 'CANCELED']
+const activityConfig = { count: { label: 'Virements', color: 'var(--chart-1)' } } satisfies ChartConfig
+const statusConfig = { count: { label: 'Nombre', color: 'var(--chart-2)' } } satisfies ChartConfig
 
 function dayKey(date: Date) {
-  return `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`
+  return date.getFullYear() + '-' + date.getMonth() + '-' + date.getDate()
 }
 
 export function TransferCharts({ transfers, onStatusClick }: {
@@ -15,69 +22,52 @@ export function TransferCharts({ transfers, onStatusClick }: {
     const date = new Date()
     date.setHours(0, 0, 0, 0)
     date.setDate(date.getDate() - 6 + index)
-    return {
-      key: dayKey(date),
-      label: new Intl.DateTimeFormat('fr-FR', { weekday: 'short' }).format(date).replace('.', ''),
-      date: new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long' }).format(date),
-    }
+    return { key: dayKey(date), label: new Intl.DateTimeFormat('fr-FR', { weekday: 'short' }).format(date) }
   })
-  const countsByDay = new Map(days.map((day) => [day.key, 0]))
-  for (const transfer of transfers) {
-    const date = new Date(transfer.date)
-    const key = dayKey(date)
-    if (countsByDay.has(key)) countsByDay.set(key, countsByDay.get(key)! + 1)
-  }
-  const dailyCounts = days.map((day) => countsByDay.get(day.key) ?? 0)
-  const dailyMax = Math.max(1, ...dailyCounts)
-  const totalThisWeek = dailyCounts.reduce((sum, count) => sum + count, 0)
-  const statusCounts = statusOrder.map((status) => ({
-    status,
+  const daily = days.map((day) => ({
+    day: day.label,
+    count: transfers.filter((transfer) => dayKey(new Date(transfer.date)) === day.key).length,
+  }))
+  const statuses = statusOrder.map((status) => ({
+    status: statusText[status],
+    code: status,
     count: transfers.filter((transfer) => transfer.status === status).length,
   }))
 
   return (
-    <div className="charts-grid">
-      <section className="surface chart-panel">
-        <div className="section-heading">
-          <div><h2>Virements créés</h2><p>Sur les 7 derniers jours</p></div>
-          <strong className="chart-total">{totalThisWeek}</strong>
-        </div>
-        <div className="bar-chart" role="img" aria-label={days.map((day, index) => `${day.date} : ${dailyCounts[index]} virement${dailyCounts[index] > 1 ? 's' : ''}`).join(', ')}>
-          {days.map((day, index) => {
-            const count = dailyCounts[index]
-            return <div className="bar-column" key={day.key} title={`${day.date} : ${count} virement${count > 1 ? 's' : ''}`}>
-              <div className="bar-track">
-                {count > 0 && <span className="bar-value">{count}</span>}
-                <span className={`bar-fill ${index === 6 ? 'bar-current' : ''}`} style={{ height: `${count ? Math.max(8, count / dailyMax * 100) : 0}%` }} />
-              </div>
-              <span className="bar-label">{day.label}</span>
-            </div>
-          })}
-        </div>
-        <p className="chart-note">{totalThisWeek ? 'Chaque barre représente les virements créés ce jour-là.' : 'Aucun virement créé pendant cette période.'}</p>
-      </section>
-
-      <section className="surface chart-panel status-chart-panel">
-        <div className="section-heading"><div><h2>États des virements</h2><p>Répartition de tous les virements</p></div></div>
-        <div className="status-chart-body">
-          <div className="donut-wrap">
-            <svg className="donut-chart" viewBox="0 0 120 120" role="img" aria-label={`${transfers.length} virements au total`}>
-              <circle className="donut-track" cx="60" cy="60" r="45" fill="none" strokeWidth="12" />
-              {statusCounts.map(({ status, count }, index) => {
-                const percent = transfers.length ? count / transfers.length * 100 : 0
-                const offset = transfers.length ? statusCounts.slice(0, index).reduce((sum, item) => sum + item.count, 0) / transfers.length * 100 : 0
-                return <circle key={status} className={`donut-segment donut-${status.toLowerCase()}`} cx="60" cy="60" r="45" fill="none" strokeWidth="12" pathLength="100" strokeDasharray={`${percent} ${100 - percent}`} strokeDashoffset={-offset} transform="rotate(-90 60 60)" />
-              })}
-            </svg>
-            <div className="donut-center"><strong>{transfers.length}</strong><span>au total</span></div>
+    <div className="grid gap-4 lg:grid-cols-[1.7fr_1fr]">
+      <Card>
+        <CardHeader><CardTitle>Activité des virements</CardTitle><CardDescription>Créations sur les sept derniers jours</CardDescription></CardHeader>
+        <CardContent>
+          <ChartContainer config={activityConfig} className="h-64 w-full">
+            <BarChart data={daily} accessibilityLayer>
+              <CartesianGrid vertical={false} />
+              <XAxis dataKey="day" tickLine={false} axisLine={false} tickMargin={8} />
+              <ChartTooltip content={<ChartTooltipContent />} />
+              <Bar dataKey="count" fill="var(--color-count)" radius={[4, 4, 0, 0]} />
+            </BarChart>
+          </ChartContainer>
+        </CardContent>
+      </Card>
+      <Card>
+        <CardHeader><CardTitle>États des virements</CardTitle><CardDescription>Répartition des opérations</CardDescription></CardHeader>
+        <CardContent className="space-y-4">
+          <ChartContainer config={statusConfig} className="h-44 w-full">
+            <BarChart data={statuses} layout="vertical" accessibilityLayer margin={{ left: 8 }}>
+              <CartesianGrid horizontal={false} />
+              <YAxis dataKey="status" type="category" tickLine={false} axisLine={false} width={90} tick={{ fontSize: 11 }} />
+              <XAxis type="number" hide allowDecimals={false} />
+              <ChartTooltip content={<ChartTooltipContent />} />
+              <Bar dataKey="count" fill="var(--color-count)" radius={[0, 4, 4, 0]} />
+            </BarChart>
+          </ChartContainer>
+          <div className="flex flex-wrap gap-2">
+            {statuses.map((item) => <Button key={item.code} size="sm" variant="outline" onClick={() => onStatusClick(item.code)}>
+              {item.status} <Badge variant="secondary">{item.count}</Badge>
+            </Button>)}
           </div>
-          <div className="status-legend">
-            {statusCounts.map(({ status, count }) => <button type="button" key={status} onClick={() => onStatusClick(status)}>
-              <span className={`legend-dot legend-${status.toLowerCase()}`} /><span>{statusText[status]}</span><strong>{count}</strong>
-            </button>)}
-          </div>
-        </div>
-      </section>
+        </CardContent>
+      </Card>
     </div>
   )
 }

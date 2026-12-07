@@ -1,5 +1,10 @@
 import { useState, type FormEvent } from 'react'
-import type { NewBeneficiary, PersonType } from '../types'
+import { Alert, AlertDescription } from '@/components/ui/alert'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import type { NewBeneficiary, PersonType } from '@/types'
 
 type Props = {
   onSubmit: (value: NewBeneficiary) => Promise<void>
@@ -33,29 +38,27 @@ export function BeneficiaryForm({ onSubmit, onCancel }: Props) {
   }
 
   return (
-    <form className="form-stack" onSubmit={submit}>
-      <div className="form-grid">
-        <label className="field">Prénom
-          <input autoFocus required value={firstName} onChange={(event) => setFirstName(event.target.value)} placeholder="Ex. Salma" />
-        </label>
-        <label className="field">Nom
-          <input required value={name} onChange={(event) => setName(event.target.value)} placeholder="Ex. Bennani" />
-        </label>
+    <form onSubmit={submit} className="space-y-5">
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div className="space-y-2"><Label htmlFor="first-name">Prénom</Label><Input id="first-name" autoFocus required value={firstName} onChange={(event) => setFirstName(event.target.value)} /></div>
+        <div className="space-y-2"><Label htmlFor="last-name">Nom</Label><Input id="last-name" required value={name} onChange={(event) => setName(event.target.value)} /></div>
       </div>
-      <label className="field">RIB du bénéficiaire
-        <input required inputMode="numeric" maxLength={30} value={rib} onChange={(event) => setRib(event.target.value)} placeholder="24 chiffres" />
-        <span className="field-hint">Saisissez les 24 chiffres, avec ou sans espaces.</span>
-      </label>
-      <label className="field">Type de personne
-        <select value={personType} onChange={(event) => setPersonType(event.target.value as PersonType)}>
-          <option value="PHYSICAL">Personne physique</option>
-          <option value="LEGAL">Personne morale</option>
-        </select>
-      </label>
-      {error && <p className="form-error" role="alert">{error}</p>}
-      <div className="form-actions">
-        <button className="button button-ghost" type="button" onClick={onCancel}>Annuler</button>
-        <button className="button button-primary" type="submit" disabled={busy}>{busy ? 'Enregistrement…' : 'Ajouter le bénéficiaire'}</button>
+      <div className="space-y-2">
+        <Label htmlFor="beneficiary-rib">RIB du bénéficiaire</Label>
+        <Input id="beneficiary-rib" required inputMode="numeric" maxLength={30} value={rib} onChange={(event) => setRib(event.target.value)} placeholder="24 chiffres" />
+        <p className="text-xs text-muted-foreground">Avec ou sans espaces.</p>
+      </div>
+      <div className="space-y-2">
+        <Label htmlFor="person-type">Type de personne</Label>
+        <Select value={personType} onValueChange={(value) => value && setPersonType(value as PersonType)}>
+          <SelectTrigger id="person-type" className="w-full"><SelectValue /></SelectTrigger>
+          <SelectContent><SelectItem value="PHYSICAL">Personne physique</SelectItem><SelectItem value="LEGAL">Personne morale</SelectItem></SelectContent>
+        </Select>
+      </div>
+      {error && <Alert variant="destructive"><AlertDescription>{error}</AlertDescription></Alert>}
+      <div className="flex justify-end gap-2 pt-2">
+        <Button type="button" variant="outline" onClick={onCancel}>Annuler</Button>
+        <Button type="submit" disabled={busy}>{busy ? 'Enregistrement…' : 'Ajouter'}</Button>
       </div>
     </form>
   )
