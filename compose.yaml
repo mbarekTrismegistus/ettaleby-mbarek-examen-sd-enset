@@ -20,6 +20,7 @@ services:
       axoniq_axonserver_hostname: axon-server
       axoniq_axonserver_autocluster_first: axon-server
       axoniq_axonserver_autocluster_contexts: _admin,default
+      axoniq_axonserver_autocluster_dcb: "true"
     ports:
       - "127.0.0.1:8024:8024"
       - "127.0.0.1:8124:8124"
