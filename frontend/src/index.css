@@ -1,7 +1,8 @@
 :root {
   font-family: Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  color: #172436;
-  background: #f4f6f9;
+  color: #edf3f5;
+  background: #0b121a;
+  color-scheme: dark;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
@@ -15,6 +16,6 @@ button, input, select { font: inherit; }
 button { cursor: pointer; }
 button:disabled { cursor: not-allowed; opacity: .55; }
 
-:focus-visible { outline: 3px solid #77b9ae; outline-offset: 3px; }
+:focus-visible { outline: 2px solid #81d8bb; outline-offset: 3px; }
 
-::selection { background: #c8e9e1; }
+::selection { background: #2c6d5a; color: #fff; }
