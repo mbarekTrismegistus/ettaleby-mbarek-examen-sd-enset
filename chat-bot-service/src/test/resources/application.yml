@@ -5,6 +5,8 @@ spring:
     config:
       enabled: false
   ai:
+    openai:
+      api-key: ${OPENAI_API_KEY:}
     mcp:
       client:
         enabled: false
