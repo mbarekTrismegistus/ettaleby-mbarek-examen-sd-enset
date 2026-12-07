@@ -9,12 +9,12 @@ spring:
             - id: beneficiaries
               uri: lb://beneficiary-service
               predicates:
-                - Path=/api/beneficiaries/**
+                - Path=/api/beneficiaries,/api/beneficiaries/**
             - id: transfers
               uri: lb://transfer-service
               predicates:
-                - Path=/api/transfers/**
+                - Path=/api/transfers,/api/transfers/**
             - id: chat
               uri: lb://chat-bot-service
               predicates:
-                - Path=/api/chat/**
+                - Path=/api/chat,/api/chat/**
