@@ -7,6 +7,7 @@ Application web permettant de gérer des bénéficiaires et des virements. Elle 
 - Création et consultation des bénéficiaires.
 - Création et suivi des virements.
 - Assistant conversationnel qui consulte les données métier avec MCP.
+- Tableau de bord et interface adaptée aux écrans d'ordinateur et de mobile.
 
 ## Architecture
 
