@@ -1,3 +1,18 @@
+x-java-build: &java-build
+  context: .
+  dockerfile: Dockerfile.java
+
+x-java-healthcheck: &java-healthcheck
+  test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:$$SERVER_PORT/actuator/health > /dev/null"]
+  interval: 10s
+  timeout: 5s
+  retries: 18
+  start_period: 45s
+
+x-service-env: &service-env
+  CONFIG_SERVER_URL: http://config-service:8888
+  EUREKA_URL: http://discovery-service:8761/eureka/
+
 services:
   axon-server:
     image: docker.axoniq.io/axoniq/axonserver:2026.0.0
@@ -11,38 +26,197 @@ services:
     volumes:
       - axon-data:/axonserver/data
       - axon-events:/axonserver/events
+    restart: unless-stopped
+
+  axon-ready:
+    image: curlimages/curl:latest
+    depends_on:
+      axon-server:
+        condition: service_started
+    entrypoint: ["/bin/sh", "-ec"]
+    command: ["until curl -fsS http://axon-server:8024/actuator/health >/dev/null; do sleep 3; done"]
 
   beneficiary-db:
     image: postgres:18
     environment:
       POSTGRES_DB: beneficiaries
       POSTGRES_USER: bank
-      POSTGRES_PASSWORD: bank
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-bank}
     ports:
       - "127.0.0.1:5433:5432"
     volumes:
       - beneficiary-data:/var/lib/postgresql
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U bank -d beneficiaries"]
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
       interval: 5s
       timeout: 3s
       retries: 10
+    restart: unless-stopped
 
   transfer-db:
     image: postgres:18
     environment:
       POSTGRES_DB: transfers
       POSTGRES_USER: bank
-      POSTGRES_PASSWORD: bank
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-bank}
     ports:
       - "127.0.0.1:5434:5432"
     volumes:
       - transfer-data:/var/lib/postgresql
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U bank -d transfers"]
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
       interval: 5s
       timeout: 3s
       retries: 10
+    restart: unless-stopped
+
+  config-service:
+    image: banking-poc/config-service:local
+    build:
+      <<: *java-build
+      args:
+        SERVICE: config-service
+    environment:
+      SERVER_PORT: "8888"
+    ports:
+      - "127.0.0.1:${CONFIG_PORT:-8889}:8888"
+    healthcheck: *java-healthcheck
+    restart: unless-stopped
+
+  discovery-service:
+    image: banking-poc/discovery-service:local
+    build:
+      <<: *java-build
+      args:
+        SERVICE: discovery-service
+    environment:
+      SERVER_PORT: "8761"
+    ports:
+      - "127.0.0.1:${DISCOVERY_PORT:-8762}:8761"
+    healthcheck: *java-healthcheck
+    restart: unless-stopped
+
+  beneficiary-service:
+    image: banking-poc/beneficiary-service:local
+    build:
+      <<: *java-build
+      args:
+        SERVICE: beneficiary-service
+    environment:
+      <<: *service-env
+      SERVER_PORT: "8081"
+      BENEFICIARY_DB_URL: jdbc:postgresql://beneficiary-db:5432/beneficiaries
+      BENEFICIARY_DB_USER: bank
+      BENEFICIARY_DB_PASSWORD: ${DB_PASSWORD:-bank}
+      AXON_SERVER_HOST: axon-server:8124
+    depends_on:
+      config-service:
+        condition: service_healthy
+      discovery-service:
+        condition: service_healthy
+      beneficiary-db:
+        condition: service_healthy
+      axon-ready:
+        condition: service_completed_successfully
+    ports:
+      - "127.0.0.1:8081:8081"
+    healthcheck: *java-healthcheck
+    restart: unless-stopped
+
+  transfer-service:
+    image: banking-poc/transfer-service:local
+    build:
+      <<: *java-build
+      args:
+        SERVICE: transfer-service
+    environment:
+      <<: *service-env
+      SERVER_PORT: "8082"
+      TRANSFER_DB_URL: jdbc:postgresql://transfer-db:5432/transfers
+      TRANSFER_DB_USER: bank
+      TRANSFER_DB_PASSWORD: ${DB_PASSWORD:-bank}
+      AXON_SERVER_HOST: axon-server:8124
+    depends_on:
+      config-service:
+        condition: service_healthy
+      discovery-service:
+        condition: service_healthy
+      transfer-db:
+        condition: service_healthy
+      axon-ready:
+        condition: service_completed_successfully
+    ports:
+      - "127.0.0.1:8082:8082"
+    healthcheck: *java-healthcheck
+    restart: unless-stopped
+
+  chat-bot-service:
+    image: banking-poc/chat-bot-service:local
+    build:
+      <<: *java-build
+      args:
+        SERVICE: chat-bot-service
+    environment:
+      <<: *service-env
+      SERVER_PORT: "8083"
+      OPENAI_API_KEY: ${OPENAI_API_KEY:?Set OPENAI_API_KEY in a root .env file}
+      BENEFICIARY_MCP_URL: http://beneficiary-service:8081
+      TRANSFER_MCP_URL: http://transfer-service:8082
+    depends_on:
+      config-service:
+        condition: service_healthy
+      discovery-service:
+        condition: service_healthy
+      beneficiary-service:
+        condition: service_healthy
+      transfer-service:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8083:8083"
+    healthcheck: *java-healthcheck
+    restart: unless-stopped
+
+  gateway-service:
+    image: banking-poc/gateway-service:local
+    build:
+      <<: *java-build
+      args:
+        SERVICE: gateway-service
+    environment:
+      <<: *service-env
+      SERVER_PORT: "8080"
+    depends_on:
+      config-service:
+        condition: service_healthy
+      discovery-service:
+        condition: service_healthy
+      beneficiary-service:
+        condition: service_healthy
+      transfer-service:
+        condition: service_healthy
+      chat-bot-service:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${GATEWAY_PORT:-8080}:8080"
+    healthcheck: *java-healthcheck
+    restart: unless-stopped
+
+  frontend:
+    image: banking-poc/frontend:local
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    depends_on:
+      gateway-service:
+        condition: service_healthy
+    ports:
+      - "${FRONTEND_PORT:-8088}:80"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1/"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
 
 volumes:
   axon-data:
