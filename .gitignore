@@ -1,0 +1,39 @@
+# Maven and Java
+**/target/
+*.class
+*.log
+*.hprof
+
+# IDE and operating system files
+.idea/
+*.iml
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Frontend dependencies and build output
+**/node_modules/
+**/dist/
+**/build/
+**/.angular/cache/
+**/coverage/
+
+# Local configuration and credentials
+.env
+.env.*
+!.env.example
+**/application-local.yml
+**/application-local.yaml
+**/application-local.properties
+
+# Local H2 databases and container data
+*.mv.db
+*.trace.db
+docker-data/
+
+# Local exam brief; keep submitted report PDFs trackable
+/Examen Syst*ENSET (1).pdf
+
+# Generated test reports
+**/surefire-reports/
+**/failsafe-reports/
