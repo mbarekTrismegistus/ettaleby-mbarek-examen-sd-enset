@@ -1,0 +1,25 @@
+server:
+  port: 8184
+spring:
+  cloud:
+    config:
+      enabled: false
+    gateway:
+      server:
+        webflux:
+          routes:
+            - id: beneficiaries
+              uri: ${BENEFICIARY_SERVICE_URL:http://localhost:8181}
+              predicates:
+                - Path=/api/beneficiaries,/api/beneficiaries/**
+            - id: transfers
+              uri: ${TRANSFER_SERVICE_URL:http://localhost:8182}
+              predicates:
+                - Path=/api/transfers,/api/transfers/**
+            - id: chat
+              uri: ${CHAT_BOT_SERVICE_URL:http://localhost:8183}
+              predicates:
+                - Path=/api/chat,/api/chat/**
+eureka:
+  client:
+    enabled: false
