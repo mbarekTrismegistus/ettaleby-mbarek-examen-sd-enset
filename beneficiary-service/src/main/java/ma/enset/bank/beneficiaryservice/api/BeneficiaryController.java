@@ -1,5 +1,7 @@
 package ma.enset.bank.beneficiaryservice.api;
 
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import jakarta.validation.Valid;
 import ma.enset.bank.beneficiaryservice.domain.CreateBeneficiaryCommand;
 import ma.enset.bank.beneficiaryservice.query.BeneficiaryRepository;
@@ -29,6 +31,10 @@ public class BeneficiaryController {
     }
 
     @PostMapping
+    @ApiResponses({
+            @ApiResponse(responseCode = "202", description = "Beneficiary creation accepted"),
+            @ApiResponse(responseCode = "400", description = "Invalid beneficiary data")
+    })
     public ResponseEntity<Map<String, String>> create(@Valid @RequestBody NewBeneficiaryRequest request) {
         String id = UUID.randomUUID().toString();
         commandGateway.sendAndWait(new CreateBeneficiaryCommand(
@@ -42,6 +48,10 @@ public class BeneficiaryController {
     }
 
     @GetMapping("/{id}")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Beneficiary found"),
+            @ApiResponse(responseCode = "404", description = "Beneficiary not found")
+    })
     public ResponseEntity<BeneficiaryView> get(@PathVariable String id) {
         return repository.findById(id)
                 .map(ResponseEntity::ok)
