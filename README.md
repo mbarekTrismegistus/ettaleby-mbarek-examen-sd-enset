@@ -1,20 +1,107 @@
-# Banking microservices exam POC
+# POC bancaire — systèmes distribués agentiques
 
-This repository implements the two-page ENSET distributed systems exam. The Maven reactor has one module per required microservice: beneficiary, transfer, chatbot, gateway, discovery, and configuration. The responsive frontend lives separately under `frontend/`.
+Ce dépôt réalise l'examen ENSET de systèmes distribués agentiques. Le projet Maven contient un module par microservice demandé : `beneficiary-service`, `transfer-service`, `chat-bot-service`, `gateway-service`, `discovery-service` et `config-service`. Une interface React adaptée aux écrans mobiles sera placée dans `frontend/`.
 
-## Verified dependency versions
+## Versions vérifiées
 
-| Component | Pinned version | Official source |
+| Composant | Version | Documentation officielle |
 | --- | --- | --- |
-| Spring Boot | 4.2.0 | [Spring Boot stable docs](https://docs.spring.io/spring-boot/reference/index.html) |
-| Spring Cloud | 2026.0.0 | [Spring Cloud release train](https://docs.spring.io/spring-cloud-release/reference/) |
-| Spring AI | 2.1.0 | [Spring AI setup and compatibility](https://docs.spring.io/spring-ai/reference/2.1-SNAPSHOT/get-started/project-setup.html) |
-| Axoniq Framework | 5.4.2 | [Maven Central BOM](https://central.sonatype.com/artifact/io.axoniq.framework/axoniq-framework-bom) |
+| Spring Boot | 4.2.0 | [Versions stables](https://docs.spring.io/spring-boot/reference/index.html) |
+| Spring Cloud | 2026.0.0 | [Compatibilité avec Spring Boot 4.2.0](https://docs.spring.io/spring-cloud-release/reference/) |
+| Spring AI | 2.1.0 | [Compatibilité avec Spring Boot 4.2](https://docs.spring.io/spring-ai/reference/2.1-SNAPSHOT/get-started/project-setup.html) |
+| Axoniq Framework | 5.4.2 | [BOM sur Maven Central](https://central.sonatype.com/artifact/io.axoniq.framework/axoniq-framework-bom) |
 
-Java 21 is used because Axon Framework 5 requires it. The Axoniq starter supplies the Axon Server connector. Axoniq Framework has separate terms of service; this exam POC uses its evaluation mode. See [Axoniq's migration notes](https://docs.axoniq.io/axon-framework-reference/5.4/advanced-migration/paths/5.0-to-5.1/) before using it beyond the POC.
+Java 21 est requis par Axon Framework 5. Le démarreur Axoniq fournit la connexion à Axon Server. Axoniq Framework est soumis à ses propres conditions d'utilisation ; ce POC d'examen utilise le mode d'évaluation. Consulter les [notes de migration Axoniq](https://docs.axoniq.io/axon-framework-reference/5.4/advanced-migration/paths/5.0-to-5.1/) avant tout autre usage.
 
-## Intended architecture
+## Architecture
 
-The React frontend calls the reactive API Gateway. Eureka provides discovery and Config Server serves shared settings. Beneficiary and transfer services handle commands through event-sourced Axon entities, publish events to Axon Server, and project them into separate PostgreSQL read databases. Their read models are exposed as REST queries and read-only MCP tools. The chatbot is an MCP client to those tools and uses a configurable language model. Axon Server is the event store and asynchronous message router.
+Les fichiers Mermaid [architecture](docs/architecture.mmd), [classes](docs/classes.mmd) et [transitions](docs/transitions.mmd) décrivent le système. L'interface appelle la passerelle réactive. Eureka découvre les services et Config Server centralise leur configuration. Les services métier publient leurs événements dans Axon Server et construisent chacun leur modèle de lecture PostgreSQL. L'assistant accède exclusivement à ces modèles de lecture via MCP.
 
-The implementation and test evidence will be added incrementally. The exam PDF is intentionally ignored; the submitted report PDF will be tracked.
+### Architecture technique
+
+```mermaid
+flowchart LR
+  Navigateur["Interface React : ordinateur et mobile"] --> Passerelle["Passerelle API réactive"]
+  Passerelle --> Beneficiaires["Service bénéficiaires"]
+  Passerelle --> Virements["Service virements"]
+  Passerelle --> Assistant["Service assistant"]
+  Assistant -- "Outils MCP de lecture" --> Beneficiaires
+  Assistant -- "Outils MCP de lecture" --> Virements
+  Beneficiaires <--> Axon["Axon Server : événements et messages"]
+  Virements <--> Axon
+  Beneficiaires --> BaseBeneficiaires[("Projection PostgreSQL bénéficiaires")]
+  Virements --> BaseVirements[("Projection PostgreSQL virements")]
+  Passerelle -. découverte .-> Eureka["Eureka"]
+  Beneficiaires -. découverte .-> Eureka
+  Virements -. découverte .-> Eureka
+  Assistant -. découverte .-> Eureka
+  Configuration["Config Server"] -. configuration .-> Passerelle
+  Configuration -. configuration .-> Beneficiaires
+  Configuration -. configuration .-> Virements
+  Configuration -. configuration .-> Assistant
+```
+
+### Diagramme global des classes
+
+```mermaid
+classDiagram
+  class Beneficiary {
+    String id
+    String name
+    String firstName
+    String rib
+    PersonType personType
+  }
+  class PersonType {
+    <<enumeration>>
+    PHYSICAL
+    LEGAL
+  }
+  class Transfer {
+    String id
+    String beneficiaryId
+    String sourceRib
+    BigDecimal amount
+    String description
+    Instant date
+    TransferType type
+    TransferStatus status
+  }
+  class TransferType {
+    <<enumeration>>
+    NORMAL
+    INSTANT
+  }
+  class TransferStatus {
+    <<enumeration>>
+    PENDING
+    EXECUTED
+    REJECTED
+    CANCELED
+  }
+  Beneficiary --> PersonType : type de personne
+  Transfer --> TransferType : type de virement
+  Transfer --> TransferStatus : état
+  Transfer --> Beneficiary : beneficiaryId
+```
+
+### Transitions des virements
+
+```mermaid
+stateDiagram-v2
+  [*] --> PENDING : création valide
+  PENDING --> EXECUTED : exécution
+  PENDING --> REJECTED : rejet
+  PENDING --> CANCELED : annulation
+  EXECUTED --> [*]
+  REJECTED --> [*]
+  CANCELED --> [*]
+```
+
+## État actuel
+
+Les six modules Maven compilent avec les versions indiquées. La configuration centralisée, Eureka et les routes de la passerelle sont en place. Le modèle de commande des bénéficiaires applique les champs obligatoires et simule la validation du RIB ; ses tests unitaires passent. La projection, les API et les autres services métier restent à réaliser.
+
+La méthode privée de simulation accepte les RIB marocains composés de 24 chiffres, conformément à la [description de Bank Al-Maghrib](https://www.bkam.ma/fr/content/download/360384/3029676/R%C3%A8glement%20des%20achats.pdf#page=194). Elle ne prétend pas vérifier l'existence du compte ni remplacer un véritable service bancaire.
+
+Le [journal des changements](CHANGELOG.md) est mis à jour à chaque commit. Le sujet d'examen PDF est ignoré par Git ; le futur rapport PDF pourra être suivi dans le dépôt.

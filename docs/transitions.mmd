@@ -1,0 +1,8 @@
+stateDiagram-v2
+  [*] --> PENDING : création valide
+  PENDING --> EXECUTED : exécution
+  PENDING --> REJECTED : rejet
+  PENDING --> CANCELED : annulation
+  EXECUTED --> [*]
+  REJECTED --> [*]
+  CANCELED --> [*]

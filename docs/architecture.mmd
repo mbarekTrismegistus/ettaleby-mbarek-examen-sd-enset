@@ -1,0 +1,19 @@
+flowchart LR
+  Navigateur["Interface React : ordinateur et mobile"] --> Passerelle["Passerelle API réactive"]
+  Passerelle --> Beneficiaires["Service bénéficiaires"]
+  Passerelle --> Virements["Service virements"]
+  Passerelle --> Assistant["Service assistant"]
+  Assistant -- "Outils MCP de lecture" --> Beneficiaires
+  Assistant -- "Outils MCP de lecture" --> Virements
+  Beneficiaires <--> Axon["Axon Server : événements et messages"]
+  Virements <--> Axon
+  Beneficiaires --> BaseBeneficiaires[("Projection PostgreSQL bénéficiaires")]
+  Virements --> BaseVirements[("Projection PostgreSQL virements")]
+  Passerelle -. découverte .-> Eureka["Eureka"]
+  Beneficiaires -. découverte .-> Eureka
+  Virements -. découverte .-> Eureka
+  Assistant -. découverte .-> Eureka
+  Configuration["Config Server"] -. configuration .-> Passerelle
+  Configuration -. configuration .-> Beneficiaires
+  Configuration -. configuration .-> Virements
+  Configuration -. configuration .-> Assistant

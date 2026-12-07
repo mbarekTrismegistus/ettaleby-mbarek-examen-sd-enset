@@ -1,0 +1,39 @@
+classDiagram
+  class Beneficiary {
+    String id
+    String name
+    String firstName
+    String rib
+    PersonType personType
+  }
+  class PersonType {
+    <<enumeration>>
+    PHYSICAL
+    LEGAL
+  }
+  class Transfer {
+    String id
+    String beneficiaryId
+    String sourceRib
+    BigDecimal amount
+    String description
+    Instant date
+    TransferType type
+    TransferStatus status
+  }
+  class TransferType {
+    <<enumeration>>
+    NORMAL
+    INSTANT
+  }
+  class TransferStatus {
+    <<enumeration>>
+    PENDING
+    EXECUTED
+    REJECTED
+    CANCELED
+  }
+  Beneficiary --> PersonType : type de personne
+  Transfer --> TransferType : type de virement
+  Transfer --> TransferStatus : état
+  Transfer --> Beneficiary : beneficiaryId
