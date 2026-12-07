@@ -1,0 +1,16 @@
+server:
+  port: 8082
+spring:
+  datasource:
+    url: ${TRANSFER_DB_URL:jdbc:postgresql://localhost:5434/transfers}
+    username: ${TRANSFER_DB_USER:bank}
+    password: ${TRANSFER_DB_PASSWORD:bank}
+  jpa:
+    hibernate:
+      ddl-auto: update
+axon:
+  axonserver:
+    servers: ${AXON_SERVER_HOST:localhost:8124}
+spring.ai.mcp.server:
+  name: transfer-read
+  protocol: STREAMABLE

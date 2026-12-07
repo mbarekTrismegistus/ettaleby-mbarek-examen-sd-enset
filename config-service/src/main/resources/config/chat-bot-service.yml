@@ -1,0 +1,14 @@
+server:
+  port: 8083
+spring:
+  ai:
+    openai:
+      api-key: ${OPENAI_API_KEY}
+    mcp:
+      client:
+        streamable-http:
+          connections:
+            beneficiaries:
+              url: ${BENEFICIARY_MCP_URL:http://localhost:8081}
+            transfers:
+              url: ${TRANSFER_MCP_URL:http://localhost:8082}
